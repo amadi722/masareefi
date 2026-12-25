@@ -37,7 +37,7 @@ const A={
  pickFile(){fileIn.click()},
  doRestore(){try{STORE.replace(pend.docs);made.clear();Object.keys(pend.docs).forEach(k=>made.add(k));pend=null;S.view='home';S.off=0;close();render();bar();toast('استُعيدت النسخة')}catch(e){fail(e)}},""")
 r(" help:()=>["," restore:()=>['استعادة نسخة',`<p>في الملف ${ar(pend.count)} حركة. ستحل محل كل البيانات الموجودة الآن في هذا الهاتف${tx.length?`، وعددها ${ar(tx.length)} حركة`:''}، ولا يمكن التراجع.</p><div class=\"act\"><button type=\"button\" class=\"del\" data-a=\"doRestore\">استبدال البيانات</button><button type=\"button\" class=\"ln\" data-a=\"close\">إلغاء</button></div>`],\n help:()=>[")
-r(" if(!cfgDoc)h+="," h+=inst()+remind();\n if(!cfgDoc)h+=")
+r(" if(isNew())h+="," h+=inst()+remind();\n if(isNew())h+=")
 r("إلى حسابك في Claude لعرض بياناتك وحفظها","ثم أعد المحاولة")
 assert 'claude.ai' not in s and 'googleapis' not in s
 (D/'index.html').write_text(s)
