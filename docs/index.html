@@ -80,7 +80,7 @@ label{display:block;margin:10px 0;font-size:12px;color:var(--mut)}label input,la
 .ring{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:center;padding:12px 0;width:100%;text-align:start;background:none;border-radius:0}.ring>span:first-child{position:relative;display:block}.ring svg{width:120px;height:120px;display:block;fill:none;stroke-width:9;stroke-linecap:butt}.ring em{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-style:normal;text-align:center}.ring em b{font-size:14px}.ring em small{font-size:11px;line-height:1.3}
 .key{display:grid;grid-template-columns:auto 1fr auto;gap:5px 8px;align-items:baseline;font-size:13px}.key i{width:10px;height:10px;border-radius:3px;background:var(--c)}.key small{font-size:12px}.key b{text-align:end}
 .big{font-size:26px;display:block;text-align:center;padding:14px 0 4px}.freq{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 0;text-align:center}.freq div{background:var(--bg);border-radius:8px;padding:10px 4px;font-size:13px;overflow-wrap:anywhere}.freq svg{margin:0 auto 4px;color:var(--mut)}.freq small{display:block}
-.split{display:flex;gap:2px;height:12px;margin:10px 0}.split i{border-radius:3px;background:var(--c)}.pair{display:flex;justify-content:space-between;gap:12px}
+
 .lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;padding-top:8px}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.tiles div{border-radius:8px;padding:10px 12px;background:color-mix(in srgb,var(--c) 12%,var(--card));border-inline-start:4px solid var(--c)}.tiles b{display:block;font-size:17px;color:var(--t)}
 .pos{display:grid;grid-template-columns:auto 1fr auto;gap:10px 12px;align-items:center;padding:10px 0}.pos .track{margin:0;background:none}.pos .track i{background:var(--c)}.pos h3{grid-column:1/-1;margin:0;font-size:14px;font-weight:700;display:flex;justify-content:space-between}
@@ -128,7 +128,7 @@ const STORE=(()=>{
      ...(obj(d.theme)&&/^#[0-9a-f]{6}$/i.test(d.theme.c)&&['auto','light','dark'].includes(d.theme.m)?{theme:{c:d.theme.c,m:d.theme.m}}:{}),...(d.nu===1?{nu:1}:{}),...(Array.isArray(d.yrs)?{yrs:d.yrs.filter(x=>obj(x)&&Number.isInteger(x.y)&&x.y>=1990&&x.y<=2200).slice(0,100).map(x=>({y:x.y,i:Math.max(0,N(x.i)),e:Math.max(0,N(x.e)),s:Math.max(0,N(x.s))}))}:{}),
      rec:L(d.rec).filter(r=>N(r.a)>0).map(r=>({id:S(r.id,60),a:N(r.a),c:S(r.c,60),s:S(r.s,60),k:S(r.k,60),left:I(r.left),pd:Math.trunc(N(r.pd)),lb:Number.isFinite(r.lb)?r.lb:null})),
      debts:L(d.debts).filter(x=>D(x.d)).map(x=>({...named(x),o:x.o?1:0,note:S(x.note),d:D(x.d),due:D(x.due),b:N(x.b)}))};
-    if(Array.isArray(d.cats))c.cats=L(d.cats).map(x=>({...named(x),...(x.l===0||x.l===1?{l:x.l}:{}),i:S(x.i,20),b:N(x.b),s:L(x.s).map(named)}));
+    if(Array.isArray(d.cats))c.cats=L(d.cats).map(x=>({...named(x),i:S(x.i,20),b:N(x.b),s:L(x.s).map(named)}));
     if(Array.isArray(d.src))c.src=L(d.src).map(named);
     const acc=L(d.acc).map(x=>({...named(x),b:N(x.b)}));if(acc.some(a=>!a.x))c.acc=acc;
     out.cfg=c}
@@ -335,21 +335,17 @@ const rangeTab=()=>{const f=S.r??={from:'',to:'',cs:''},q=S.rs,opt=(v,n)=>`<opti
  h+='</section>';if(g.e&&u===undefined)h+=`<section class="card" style="--g:var(--exp)"><h2>توزيع المصاريف</h2>${catRows(l)}</section>`;
  const o=[...l].sort((x,y)=>x.d<y.d?1:x.d>y.d?-1:y.at-x.at);
  return h+`<section class="card"><h2><span>الحركات</span><span>${o.length>100?'أحدث ١٠٠ من '+ar(o.length):ar(o.length)}</span></h2>${o.slice(0,100).map(t=>row({...t,n:ar(t.d.replace(/-/g,'/'))+(t.n?' · '+t.n:'')})).join('')}</section>`};
-/* الكماليات: l على البند إن غيّره المستخدم، وإلا التصنيف المبدئي */
-const isLux=c=>c?.l!=null?!!c.l:['food','me'].includes(c?.id);
 const factsTab=()=>{const ms=byMonth(),done=ms.filter(([o])=>o<0).slice(0,12),use=(done.length?done:ms.filter(([o])=>o===0)),l=use.flatMap(x=>x[1]),ex=l.filter(t=>t.t==='exp'),e=sum(ex,'exp');if(!ex.length)return none('لا توجد مصاريف كافية بعد');
- const av=done.length?Math.round(e/done.length*100)/100:0,lux=sum(ex.filter(t=>isLux(cat(t.c))),'exp'),need=r3(e-lux),lp=Math.round(lux/e*100),m={};ex.forEach(t=>{if(t.c==='loan'||t.r)return;const k=t.c+'|'+(t.s||'');(m[k]??={k,n:0,a:0}).n++;m[k].a=r3(m[k].a+t.a)});
+ const av=done.length?Math.round(e/done.length*100)/100:0,m={};ex.forEach(t=>{if(t.c==='loan'||t.r)return;const k=t.c+'|'+(t.s||'');(m[k]??={k,n:0,a:0}).n++;m[k].a=r3(m[k].a+t.a)});
  const top=Object.values(m).sort((a,b)=>b.n-a.n||b.a-a.a).slice(0,6),mxT=ex.reduce((x,t)=>t.a>x.a?t:x),wd=Array(7).fill(0);ex.forEach(t=>{if(t.c!=='loan'&&!t.r)wd[dt(t.d).getDay()]+=t.a});const wi=wd.indexOf(Math.max(...wd)),times=n=>n===1?'مرة':n===2?'مرتان':ar(n)+(n<=10?' مرات':' مرة');
  return`<p class="mut" style="text-align:center;margin:12px 14px 0">${done.length?(done.length===1?'محسوبة من آخر شهر مكتمل':done.length===2?'محسوبة من آخر شهرين مكتملين':`محسوبة من آخر ${ar(done.length)} ${done.length>10?'شهرًا':'أشهر'} مكتملة`):'أرقام أولية من الشهر الحالي، وتصبح أدق بعد انتهائه.'}</p>
  <section class="card" id="fit"><h2>الدخل المناسب لنمط حياتك</h2>${av?`<b class="big n">${fmt(Math.ceil(av/.9/10)*10)}</b><p class="mut" style="text-align:center">دخل شهري يغطي متوسط مصاريفك (${num(av)}) ويترك نحو ١٠٪ للادخار. سداد الديون للأشخاص غير محسوب.</p>`:'<p class="mut">يظهر بعد انتهاء أول شهر، حتى يكون الحساب صحيحًا.</p>'}</section>
- <section class="card" id="lux"><h2>الضروريات والكماليات</h2><div class="split">${need?`<i style="--c:var(--inc);flex:${need}"></i>`:''}${lux?`<i style="--c:var(--exp);flex:${lux}"></i>`:''}</div><div class="pair"><span class="lg"><span><i style="background:var(--inc)"></i>الضروريات ${ar(100-lp)}٪</span></span><b class="n">${fmt(need)}</b></div><div class="pair"><span class="lg"><span><i style="background:var(--exp)"></i>الكماليات ${ar(lp)}٪</span></span><b class="n">${fmt(lux)}</b></div>
- <details ${S.lx?'open':''} id="lxd"><summary class="row">${ic('gear')}<span>تغيير تصنيف البنود</span></summary>${cfg().cats.filter(c=>!c.x).map(c=>`<div class="row">${ic(c.i)}<span>${esc(c.n)}</span><button class="ln" data-a="lux" data-id="${esc(c.id)}" aria-label="${esc(c.n)}: ${isLux(c)?'كمالي':'ضروري'}، اضغط للتغيير" style="color:var(--${isLux(c)?'expT':'incT'});min-width:92px">${isLux(c)?'كمالي':'ضروري'}</button></div>`).join('')}</details></section>
  ${top.length?`<section class="card"><h2>نمط حياتك: أكثر ما تصرف عليه تكرارًا</h2><div class="freq">${top.map(x=>{const[c,u]=x.k.split('|');return`<div>${ic(cat(c)?.i)}${esc(label(c,u))}<small>${times(x.n)}، ${num(x.a)}</small></div>`}).join('')}</div></section>`:''}
  <section class="card"><h2>أرقام لافتة</h2><button class="row" data-a="edit" data-id="${esc(mxT.id)}">${ic(cat(mxT.c)?.i)}<span>أكبر مصروف<small>${esc(label(mxT.c,mxT.s))}، ${sd(dt(mxT.d))}</small></span><b class="n exp">${fmt(mxT.a)}</b></button>${top.length?`<div class="row">${ic('pie')}<span>أكثر يوم تصرف فيه<small>دون أقساط القروض والدفعات الشهرية</small></span><b style="color:var(--ink)">${WD[wi]}</b></div>`:''}</section>`};
 const TABS={now:['الآن',nowTab],months:['الأشهر',monthsTab],years:['السنوات',yearsTab],range:['فترة',rangeTab],facts:['حقائق',factsTab]};
 function report(){const k=TABS[S.tab]?S.tab:'now';return`<nav class="tabs"><div class="in">${Object.keys(TABS).map(t=>`<button data-a="tab" data-k="${t}" class="${t===k?'on':''}" aria-pressed="${t===k}">${TABS[t][0]}</button>`).join('')}</div></nav>`+(ready||k==='now'?TABS[k][1]():`<div class="empty"><b>${esc(msg)}</b></div>`)}
 let dl=null;
-const VER='18';
+const VER='19';
 /* يقارن عرض النص الفعلي بعرضه المتوقع: 100% تعني أن المتصفح لا يكبّر الخط */
 function scale(){try{const w='مصاريف الشهر والدخل',d=document.createElement('div');d.className='card';d.style.cssText='position:absolute;visibility:hidden;inset-inline-start:0;top:0';d.innerHTML='<div class="row"><span><i style="font-style:normal;white-space:nowrap">'+w+'</i></span></div>';document.body.append(d);const e=d.querySelector('i'),c=getComputedStyle(e),x=document.createElement('canvas').getContext('2d');x.font=c.fontWeight+' '+c.fontSize+' '+c.fontFamily;const v=Math.round(e.getBoundingClientRect().width/x.measureText(w).width*100);d.remove();return v}catch{return 0}}
 function settings(){const c=cfg();return`<section class="card"><button class="row" data-a="help">${ic('other')}<span>دليل الاستخدام<small>شرح التسجيل والحسابات والقروض والديون</small></span></button></section>
@@ -388,7 +384,7 @@ const HELP=[
 ['me','الديون عليّ ولي',['«الديون التي عليّ» لما استلفته، و«ديون لي عند الآخرين» لما أقرضته.','اضغط على الدين لتسجيل سداد كامل أو جزئي، أو لزيادته أو تعديله أو حذفه.','إذا زاد الدين مع الشخص نفسه، فاضغط على اسمه ثم «زيادة الدين»، واختر الحساب أو «لم يدخل في حساب».','الاستلاف ليس دخلًا والسداد ليس مصروفًا، لكن السداد ينقص المتبقي من الدخل.','استخدم «القروض» لما له قسط شهري ثابت، ولا تسجل المبلغ نفسه في المكانين.']],
 ['save','المدخرات',['هي مال تضعه جانبًا ولا تريد صرفه.','اختر «ادخار» لنقل مبلغ من حساب إلى المدخرات، و«سحب من المدخرات» لإرجاعه.']],
 ['bolt','البنود وحد الصرف',['من الإعدادات أضف بنودًا رئيسية وفرعية، أو عدّلها.','القروض ليست ضمن البنود. تظهر قروضك تحت «تسديد قسط» عند اختيار البند.','ضع حدًا شهريًا للبند، وسينبهك التطبيق عند تجاوزه.']],
-['pie','الوضع العام والأشهر',['الأيقونة الدائرية في الأعلى تفتح «الوضع العام»: ما لك وما عليك حتى آخر حركة، ثم إيرادات الشهر ومصاريفه، ومقارنة آخر ستة أشهر.','الأخضر للإيرادات وما لك، والبرتقالي للمصاريف وما عليك، والأزرق للمدخرات.','تبويب «الأشهر» يعرض كل شهر سابق، و«السنوات» يقارن السنوات. اضغط على أي منها لترى تفاصيلها.','تبويب «فترة» يحسب الصرف بين تاريخين، لكل البنود أو لبند واحد.','تبويب «حقائق» يعرض الدخل المناسب لك، والضروريات والكماليات، ويمكنك تغيير تصنيف كل بند.','إضافة مجاميع السنوات السابقة اختيارية، ولا تغيّر رصيدك.','استخدم السهمين بجانب اسم الشهر للتنقل بين الأشهر.','«المتبقي من الدخل» هو الدخل بعد المصاريف والادخار وسداد الديون والإقراض، و«المتاح يوميًا» هو المتبقي مقسومًا على الأيام الباقية.']],
+['pie','الوضع العام والأشهر',['الأيقونة الدائرية في الأعلى تفتح «الوضع العام»: ما لك وما عليك حتى آخر حركة، ثم إيرادات الشهر ومصاريفه، ومقارنة آخر ستة أشهر.','الأخضر للإيرادات وما لك، والبرتقالي للمصاريف وما عليك، والأزرق للمدخرات.','تبويب «الأشهر» يعرض كل شهر سابق، و«السنوات» يقارن السنوات. اضغط على أي منها لترى تفاصيلها.','تبويب «فترة» يحسب الصرف بين تاريخين، لكل البنود أو لبند واحد.','تبويب «حقائق» يعرض الدخل المناسب لك، وأكثر ما تصرف عليه، وأكبر مصروف.','إضافة مجاميع السنوات السابقة اختيارية، ولا تغيّر رصيدك.','استخدم السهمين بجانب اسم الشهر للتنقل بين الأشهر.','«المتبقي من الدخل» هو الدخل بعد المصاريف والادخار وسداد الديون والإقراض، و«المتاح يوميًا» هو المتبقي مقسومًا على الأيام الباقية.']],
 ['gift','المظهر',['من الإعدادات افتح «المظهر»، واختر لونًا جاهزًا أو لونًا خاصًا بك.','اختر إضاءة فاتحة أو داكنة، أو اتركها حسب إعداد هاتفك.']],
 ['phone','بياناتك',['بياناتك محفوظة في هذا الهاتف فقط، ولا تُرسل إلى أي مكان ولا يراها أحد غيرك.','التطبيق يعمل دون إنترنت بعد أول فتح.','إذا حذفت التطبيق أو ضاع الهاتف، تضيع البيانات. لذلك احفظ نسخة احتياطية من آخر الإعدادات كل فترة، في مكان خارج الهاتف.','للانتقال إلى هاتف جديد، افتح التطبيق فيه واختر «استعادة نسخة»، ثم اختر الملف.']]];
 /* النوافذ */
@@ -450,7 +446,6 @@ const A={
  rq(b){const k=b.dataset.k,n=new Date(),t=iso(n),ds=tx.map(x=>x.d).sort(),cy=period(0).y;let o=0;while(period(o-1).y===cy)o--;const m=dt(t);m.setDate(1);m.setMonth(m.getMonth()-3);m.setDate(Math.min(n.getDate(),new Date(m.getFullYear(),m.getMonth()+1,0).getDate()));
   S.r={cs:S.r.cs,to:k==='all'&&ds.at(-1)>t?ds.at(-1):t,from:k==='m3'?iso(m):k==='y'?period(o).from:ds[0]||t};A.rshow()},
  rshow(){const f=S.r;if(!f.from||!f.to)return toast('اختر تاريخ البداية والنهاية');if(f.from>f.to)return toast('تاريخ البداية بعد تاريخ النهاية');S.rs={...f};render();$('rr')?.scrollIntoView();main.scrollTop-=60},
- async lux(b){if(!can())return;const c=cat(b.dataset.id);S.lx=true;await putCfg({cats:cfg().cats.map(x=>x.id===c.id?{...x,l:isLux(c)?0:1}:x)})},
  yr(b){if(!can())return;const h=(cfg().yrs||[]).find(x=>x.y===+b.dataset.y);open('yr',h?{y:String(h.y),i:s0(h.i),e:s0(h.e),sv:s0(h.s)}:{y:'',i:'',e:'',sv:''},h?h.y:'')},
  report(){S.view=S.view==='report'?'home':'report';render();main.scrollTop=0},
  settings(){S.view=S.view==='settings'?'home':'settings';render();main.scrollTop=0},
@@ -501,7 +496,7 @@ const A={
   const data='\ufeff'+[['التاريخ','النوع','البند أو المصدر','الحساب','المبلغ','ملاحظة'],...[...tx].sort((a,b)=>a.d<b.d?-1:1).map(t=>[t.d,T[t.t],t.t==='exp'?label(t.c,t.s):t.t==='inc'?srcN(t.src):debtN(t.g),accN(kOf(t))+(t.t==='mv'?' إلى '+accN(t.k2):''),t.a,t.n])].map(r=>r.map(q).join(',')).join('\r\n');
   try{await dl.save({filename:'masareef-'+iso(new Date())+'.csv',data})}catch{toast('لم يُحفظ الملف')}}
 };
-main.addEventListener('toggle',e=>{if(e.target.id==='loans')S.lo=e.target.open;if(e.target.id==='lxd')S.lx=e.target.open;if(/^debts/.test(e.target.id))S[e.target.id]=e.target.open},true);
+main.addEventListener('toggle',e=>{if(e.target.id==='loans')S.lo=e.target.open;if(/^debts/.test(e.target.id))S[e.target.id]=e.target.open},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b)});
 const D={amt:'a',note:'n',date:'dt',acc:'k',acc2:'k2'};
 document.addEventListener('change',e=>{if(e.target.id==='thc'&&S.sheet?.k==='look')setTh({c:e.target.value})});
@@ -531,7 +526,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;b
    if(!s||!me)return bad('تعذّر تغيير الاسم');cats=cf.cats.map(x=>x.id==='loan'?{...base,s:base.s.map(y=>y.id===s?{...y,n:nm}:y)}:x)}}
   const l=old?linked(old):[],v={id:id||uid(),a,c,s,k:f.k,left:n?n+l.length:0,pd:p-l.length,lb:lb===null?null:r3(lb+sum(l,'exp'))};
   ok=await putCfg({rec:id?cf.rec.map(x=>x.id===id?v:x):[...cf.rec,v],...(cats?{cats}:{})})}
- else if(k==='cat'){const n=f.n.trim(),b=opt(f.b);if(!n)return bad('اكتب اسم البند');if(!(b>=0))return bad('حد الصرف غير صحيح');const l=cfg().cats,o=cat(id),keep=f.s.filter(s=>s.n.trim()).map(s=>({id:s.id||uid(),n:s.n.trim()})),gone=(o?.s||[]).filter(s=>!keep.some(x=>x.id===s.id)).map(s=>({...s,x:true})),v={...(o?.l!=null?{l:o.l}:{}),id:id||uid(),n,b,i:f.i,s:[...keep,...gone]};ok=await putCfg({cats:id?l.map(c=>c.id===id?v:c):[...l,v]})}
+ else if(k==='cat'){const n=f.n.trim(),b=opt(f.b);if(!n)return bad('اكتب اسم البند');if(!(b>=0))return bad('حد الصرف غير صحيح');const l=cfg().cats,o=cat(id),keep=f.s.filter(s=>s.n.trim()).map(s=>({id:s.id||uid(),n:s.n.trim()})),gone=(o?.s||[]).filter(s=>!keep.some(x=>x.id===s.id)).map(s=>({...s,x:true})),v={id:id||uid(),n,b,i:f.i,s:[...keep,...gone]};ok=await putCfg({cats:id?l.map(c=>c.id===id?v:c):[...l,v]})}
  else return;
  if(ok){close();render();bar();if(next)open(next);toast('تم الحفظ')}
 }finally{busy=false}});

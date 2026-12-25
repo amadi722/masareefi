@@ -26,7 +26,7 @@ const STORE=(()=>{
      ...(obj(d.theme)&&/^#[0-9a-f]{6}$/i.test(d.theme.c)&&['auto','light','dark'].includes(d.theme.m)?{theme:{c:d.theme.c,m:d.theme.m}}:{}),...(d.nu===1?{nu:1}:{}),...(Array.isArray(d.yrs)?{yrs:d.yrs.filter(x=>obj(x)&&Number.isInteger(x.y)&&x.y>=1990&&x.y<=2200).slice(0,100).map(x=>({y:x.y,i:Math.max(0,N(x.i)),e:Math.max(0,N(x.e)),s:Math.max(0,N(x.s))}))}:{}),
      rec:L(d.rec).filter(r=>N(r.a)>0).map(r=>({id:S(r.id,60),a:N(r.a),c:S(r.c,60),s:S(r.s,60),k:S(r.k,60),left:I(r.left),pd:Math.trunc(N(r.pd)),lb:Number.isFinite(r.lb)?r.lb:null})),
      debts:L(d.debts).filter(x=>D(x.d)).map(x=>({...named(x),o:x.o?1:0,note:S(x.note),d:D(x.d),due:D(x.due),b:N(x.b)}))};
-    if(Array.isArray(d.cats))c.cats=L(d.cats).map(x=>({...named(x),...(x.l===0||x.l===1?{l:x.l}:{}),i:S(x.i,20),b:N(x.b),s:L(x.s).map(named)}));
+    if(Array.isArray(d.cats))c.cats=L(d.cats).map(x=>({...named(x),i:S(x.i,20),b:N(x.b),s:L(x.s).map(named)}));
     if(Array.isArray(d.src))c.src=L(d.src).map(named);
     const acc=L(d.acc).map(x=>({...named(x),b:N(x.b)}));if(acc.some(a=>!a.x))c.acc=acc;
     out.cfg=c}
