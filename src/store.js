@@ -22,7 +22,7 @@ const STORE=(()=>{
   if(!obj(raw)||raw.app!=='masareef'||!obj(raw.docs))throw Error('format');
   const out={};let count=0;
   for(const[k,d]of Object.entries(raw.docs)){
-   if(k==='cfg'&&obj(d)){const c={day:Math.min(28,Math.max(1,I(d.day)||1)),cur:S(d.cur,20),inc:N(d.inc),bal0:N(d.bal0),sav0:N(d.sav0),
+   if(k==='cfg'&&obj(d)){const c={...(I(d.cv)?{cv:I(d.cv)}:{}),day:Math.min(28,Math.max(1,I(d.day)||1)),cur:S(d.cur,20),inc:N(d.inc),bal0:N(d.bal0),sav0:N(d.sav0),
      rec:L(d.rec).filter(r=>N(r.a)>0).map(r=>({id:S(r.id,60),a:N(r.a),c:S(r.c,60),s:S(r.s,60),k:S(r.k,60),left:I(r.left),pd:Math.trunc(N(r.pd)),lb:Number.isFinite(r.lb)?r.lb:null})),
      debts:L(d.debts).filter(x=>D(x.d)).map(x=>({...named(x),o:x.o?1:0,note:S(x.note),d:D(x.d),due:D(x.due),b:N(x.b)}))};
     if(Array.isArray(d.cats))c.cats=L(d.cats).map(x=>({...named(x),i:S(x.i,20),b:N(x.b),s:L(x.s).map(named)}));
