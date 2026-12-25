@@ -35,9 +35,11 @@ const STORE=(()=>{
     const v={t:t.t,a:t.a,d:t.d,at:N(t.at)};for(const f of['c','s','n','k','k2','r','g','src'])if(typeof t[f]==='string')v[f]=S(t[f]);
     ((out['m-'+t.d.slice(0,7)]??={items:{}}).items)[id]=v;count++}}
   if(!out.cfg)throw Error('format');return{docs:out,count}};
+ /* قفل الشاشة يخص هذا الهاتف، فلا يدخل في النسخة الاحتياطية */
+ const noLock=m=>{if(!m.cfg)return m;const{lock,...c}=m.cfg;return{...m,cfg:c}};
  const os=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'ios':/Android/.test(navigator.userAgent)?'android':'other';
  return{os,installed:()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,
-  file:()=>JSON.stringify({app:'masareef',v:1,at:new Date().toISOString(),docs:read()}),clean,replace:d=>{write(d);fire()},save,
+  file:()=>JSON.stringify({app:'masareef',v:1,at:new Date().toISOString(),docs:noLock(read())}),clean,replace:d=>{const k=read().cfg?.lock;write(k?{...d,cfg:{...d.cfg,lock:k}}:d);fire()},wipe:()=>{localStorage.removeItem(KEY);localStorage.removeItem('masareef:backup');location.reload()},save,
   last:()=>{try{return+localStorage.getItem('masareef:backup')||0}catch{return 0}},mark:()=>{try{localStorage.setItem('masareef:backup',Date.now())}catch{}},
   claude:{use:async n=>n==='db'?{collection:()=>col}:n==='user'?{id:async()=>'me'}:n==='downloads'?{save}:null}};
 })();

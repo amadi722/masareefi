@@ -59,6 +59,10 @@ input[inputmode]{direction:ltr;text-align:right}
 #ok{background:var(--btn);color:#fff;display:grid;place-items:center}
 dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:680px;max-height:88%;border-radius:18px 18px 0 0;background:var(--card);color:var(--ink);overflow-y:auto}
 dialog::backdrop{background:#0008}
+#lock{margin:0;width:100%;height:100%;max-width:none;max-height:none;border-radius:0;background:var(--head);color:#fff;overflow:auto}
+#lock form{min-height:100%;max-width:340px;margin:auto;padding:24px;display:flex;flex-direction:column;justify-content:center;gap:12px;text-align:center}#lock svg{width:48px;height:48px;margin:0 auto}#lock h2{margin:0;font-size:18px}#lock p{margin:0;font-size:14px}
+#lock button{background:#fff;color:var(--btn);font-weight:700}#lock .txt{background:none;color:#fff;font-weight:500;text-decoration:underline}
+.pin{-webkit-text-security:disc;text-align:center!important;letter-spacing:4px}#lkMsg{min-height:1.6em;font-weight:500}
 .sh{padding:14px 16px calc(20px + env(safe-area-inset-bottom,0px))}
 .sh h2{margin:0;font-size:16px}.sh .top{margin-bottom:8px}
 label{display:block;margin:10px 0;font-size:12px;color:var(--mut)}label input,label select{display:block;margin-top:4px;font-size:16px;color:var(--ink)}
@@ -93,12 +97,12 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 <main id="main"></main>
 <footer id="foot"><form id="bar" class="in"><div class="add"><input id="amt" inputmode="decimal" autocomplete="off" placeholder="٠.٠٠" aria-label="المبلغ"><button type="button" id="pick" data-a="pick"></button><button id="ok" aria-label="حفظ"></button></div>
 <div class="add" id="more" hidden><label id="lk"><span id="lkt"></span><select id="acc"></select></label><label id="lk2">إلى حساب<select id="acc2"></select></label><label>ملاحظة (اختياري)<input id="note" autocomplete="off"></label><label>التاريخ (فارغ = اليوم)<input id="date" type="date"></label><button type="button" class="del" id="clr" data-a="clear">إلغاء</button></div></form></footer>
-<dialog id="dlg"></dialog><div id="toast" popover="manual" role="status" hidden></div>
+<dialog id="dlg"></dialog><dialog id="lock" aria-label="التطبيق مقفل"></dialog><div id="toast" popover="manual" role="status" hidden></div>
 <script>
 {
 const $=i=>document.getElementById(i), main=$('main'), dlg=$('dlg');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const IC={home:'M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6',cart:'M2 4h3l3 11h10l3-8H6M9 20h.01M17 20h.01',car:'M3 16v-4l3-6h12l3 6v4zM3 12h18M7 16v3M17 16v3',bank:'M3 9l9-5 9 5zM5 9v8M10 9v8M14 9v8M19 9v8M3 20h18',me:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-5 4-6 8-6s8 1 8 6',food:'M6 3v18M3 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 2-4 5-4 9h4',health:'M12 20C4 14 3 10 3 8a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1c0 2-1 6-9 12',school:'M2 9l10-5 10 5-10 5zM6 11v6c3 3 9 3 12 0v-6',phone:'M7 2h10v20H7zM11 19h2',bolt:'M13 2 5 14h6l-1 8 8-12h-6z',gift:'M4 11h16v10H4zM2 7h20v4H2zM12 7v14M12 7C7 7 7 2 10 3c2 1 2 4 2 4s0-3 2-4c3-1 3 4-2 4',other:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M9.500 9.500c0-3 5-3 5 0 0 2-2.500 2-2.500 4M12 17h.01',
+const IC={home:'M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6',cart:'M2 4h3l3 11h10l3-8H6M9 20h.01M17 20h.01',car:'M3 16v-4l3-6h12l3 6v4zM3 12h18M7 16v3M17 16v3',bank:'M3 9l9-5 9 5zM5 9v8M10 9v8M14 9v8M19 9v8M3 20h18',me:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-5 4-6 8-6s8 1 8 6',food:'M6 3v18M3 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 2-4 5-4 9h4',lock:'M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3M12 15v2',health:'M12 20C4 14 3 10 3 8a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1c0 2-1 6-9 12',school:'M2 9l10-5 10 5-10 5zM6 11v6c3 3 9 3 12 0v-6',phone:'M7 2h10v20H7zM11 19h2',bolt:'M13 2 5 14h6l-1 8 8-12h-6z',gift:'M4 11h16v10H4zM2 7h20v4H2zM12 7v14M12 7C7 7 7 2 10 3c2 1 2 4 2 4s0-3 2-4c3-1 3 4-2 4',other:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M9.500 9.500c0-3 5-3 5 0 0 2-2.500 2-2.500 4M12 17h.01',
 wallet:'M3 7h16v13H3zM3 7l12-4v4M15 12h6v4h-6z',mv:'M4 8h15l-4-4M20 16H5l4 4',in:'M12 3v14M6 11l6 6 6-6M4 21h16',save:'M4 8h16v12H4zM8 8V5h8v3M12 12v4M10 14h4',pie:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 12V3M12 12l8-4M12 12l7 6',gear:'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M9 19.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5',ok:'M4 13l5 5L20 6',x:'M5 5l14 14M19 5 5 19',prev:'M9 4l8 8-8 8',next:'M15 4l-8 8 8 8'};
 const ic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]||IC.other}"/></svg>`;
 const T={exp:'مصروف',inc:'دخل',save:'ادخار',out:'سحب من المدخرات',mv:'تحويل بين الحسابات',rep:'سداد دين',bor:'استلاف',col:'تحصيل دين لي',len:'إقراض'};
@@ -191,6 +195,24 @@ const loanMsg=t=>{const r=t.r&&cfg().rec.find(x=>x.id===t.r);return r&&isLoan(r)
 const loanRow=r=>{const p=paidN(r),n=left(r);return`<button type="button" class="row" data-a="rec" data-id="${esc(r.id)}">${ic(cat(r.c)?.i)}<span>${esc(label(r.c,r.s))}<span class="track" style="display:block"><i style="width:${p+n?p/(p+n)*100:0}%"></i></span><small>${n?`مسدد ${ar(p)} من ${ar(p+n)}، باقي ${ar(n)}`:`مسدد بالكامل، ${ar(p)} قسط`}</small></span><b class="n">${fmt(loanBal(r))}</b></button>`};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
+/* قفل اختياري: cfg.lock={s,h,q} ملح ثم بصمة الرمز ثم بصمة رمز الاسترجاع. يمنع فتح الشاشة ولا يشفّر البيانات المحفوظة */
+let unlocked=false,shut=false,kept=null,away=0,rescue=false,wipe=false;
+const digits=x=>String(x||'').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[\s-]/g,'');
+const b16=u=>[...new Uint8Array(u)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const mark=async(p,salt)=>{const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(p),'PBKDF2',false,['deriveBits']);return b16(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode(salt),iterations:200000},k,256))};
+/* بعد خمس محاولات خاطئة ينتظر ٣٠ ثانية، وتتضاعف حتى ١٥ دقيقة */
+const TRY='masareef:try';let tries={n:0,t:0};try{tries=JSON.parse(localStorage.getItem(TRY))||tries}catch{}
+const setTries=v=>{tries=v;try{localStorage.setItem(TRY,JSON.stringify(v))}catch{}};
+const waitS=()=>tries.n<5?0:Math.min(900,Math.max(0,Math.ceil((tries.t-Date.now())/1000)));
+const tryPin=async(v,key='h')=>{const L=cfgDoc?.lock,w=waitS();if(!L)return'';if(w)return`محاولات كثيرة. انتظر ${w>60?ar(Math.ceil(w/60))+' دقيقة':ar(w)+' ثانية'}`;
+ if(await mark(digits(v),L.s)===L[key]){setTries({n:0,t:0});return''}
+ const n=tries.n+1;setTries({n,t:n<5?0:Date.now()+Math.min(900,30*2**(n-5))*1000});return n>=5?`غير صحيح. انتظر ${ar(waitS())} ثانية ثم حاول`:'غير صحيح، حاول مرة أخرى'};
+const local=typeof STORE!=='undefined';
+function paintLock(m=''){const el=$('lock');el.innerHTML=wipe?`<form id="lkf">${ic('lock')}<h2>مسح كل البيانات؟</h2><p>ستُحذف كل حركاتك وحساباتك من هذا الهاتف ولا يمكن التراجع. بعدها يمكنك استعادة نسخة احتياطية إن كانت لديك.</p><button type="button" data-a="wipeNow">نعم، امسح كل شيء</button><button type="button" class="txt" data-a="unlockBack">رجوع</button></form>`
+ :`<form id="lkf">${ic('lock')}<h2>${rescue?'رمز الاسترجاع':'مصاريفي مقفل'}</h2><p>${rescue?'اكتب الرمز المكوّن من ٨ أرقام الذي ظهر لك عند تفعيل كلمة السر.':'اكتب كلمة السر لفتح التطبيق.'}</p><input id="lkIn" class="pin" inputmode="numeric" autocomplete="off" aria-label="${rescue?'رمز الاسترجاع':'كلمة السر'}"><div id="lkMsg" role="alert">${esc(m)}</div><button id="lkOk">فتح</button><button type="button" class="txt" data-a="${rescue?'unlockBack':'forgot'}">${rescue?'رجوع':'نسيت كلمة السر'}</button>${rescue?(local?'<button type="button" class="txt" data-a="wipeAsk">فقدت الرمزين</button>':'<p>إذا فقدت الرمزين، فاطلب من Claude إزالة القفل.</p>'):''}</form>`}
+function guard(){const L=cfgDoc?.lock,on=!!L&&!unlocked;if(on===shut)return;shut=on;
+ if(on){kept=S.sheet;$('toast').hidden=true;try{$('toast').hidePopover()}catch{}S.sheet=null;draw();rescue=wipe=false;paintLock();$('lock').showModal()}
+ else{$('lock').close();$('lock').innerHTML='';if(kept&&!S.sheet)S.sheet=kept;kept=null;draw()}}
 /* حفظ البيانات: مستند لكل شهر، كتابة واحدة في كل مرة */
 let chain=Promise.resolve();const made=new Set();
 const fail=e=>toast(e?.code==='quota_exceeded'?'مساحة الحفظ ممتلئة، لم يُحفظ التغيير':'تعذّر الحفظ. تحقق من الاتصال ثم أعد المحاولة');
@@ -200,7 +222,7 @@ const wr=(date,id,v)=>run(async()=>{const k='m-'+date.slice(0,7),r=col.doc(k),b=
 const putTx=async(t,old)=>{const{id,...v}=t;if(!await wr(t.d,id,v))return false;return old&&old.d.slice(0,7)!==t.d.slice(0,7)?wr(old.d,id,null):true};
 const putCfg=p=>run(async()=>{const r=col.doc('cfg');if(made.has('cfg'))await r.update(p.cats?{...p,cv:2}:p);else{await r.set({...cfg(),cv:2,...p});made.add('cfg')}});
 
-let tt;function toast(m,u){undo=u||null;$('toast').innerHTML=`<span>${esc(m)}</span>`+(u?'<button data-a="undo">تراجع</button>':'');$('toast').hidden=false;try{$('toast').hidePopover();$('toast').showPopover()}catch{}clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,u?7000:4000)}
+let tt;function toast(m,u){if(shut)return;undo=u||null;$('toast').innerHTML=`<span>${esc(m)}</span>`+(u?'<button data-a="undo">تراجع</button>':'');$('toast').hidden=false;try{$('toast').hidePopover();$('toast').showPopover()}catch{}clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,u?7000:4000)}
 
 const row=t=>`<button class="row" data-a="edit" data-id="${esc(t.id)}">${ic(icon(t))}<span>${esc(title(t))}${sub(t)?`<small>${esc(sub(t))}</small>`:''}</span><b class="n ${t.t}">${['inc','bor','col'].includes(t.t)?'+':''}${fmt(t.a)}</b></button>`;
 const dayCards=l=>{const g={};l.forEach(t=>(g[t.d]??=[]).push(t));return Object.keys(g).sort().reverse().map(d=>{const x=dt(d);return`<section class="card"><h2><span>${WD[x.getDay()]} ${sd(x)}</span><span class="chip n">${fmt(sum(g[d],'exp'))}</span></h2>${g[d].sort((a,b)=>b.at-a.at).map(row).join('')}</section>`}).join('')};
@@ -291,12 +313,13 @@ const factsTab=()=>{const ms=byMonth(),done=ms.filter(([o])=>o<0).slice(0,12),us
 const TABS={now:['الآن',nowTab],months:['الأشهر',monthsTab],years:['السنوات',yearsTab],range:['فترة',rangeTab],facts:['حقائق',factsTab]};
 function report(){const k=TABS[S.tab]?S.tab:'now';return`<nav class="tabs"><div class="in">${Object.keys(TABS).map(t=>`<button data-a="tab" data-k="${t}" class="${t===k?'on':''}" aria-pressed="${t===k}">${TABS[t][0]}</button>`).join('')}</div></nav>`+(ready||k==='now'?TABS[k][1]():`<div class="empty"><b>${esc(msg)}</b></div>`)}
 let dl=null;
-const VER='19';
+const VER='20';
 /* يقارن عرض النص الفعلي بعرضه المتوقع: 100% تعني أن المتصفح لا يكبّر الخط */
 function scale(){try{const w='مصاريف الشهر والدخل',d=document.createElement('div');d.className='card';d.style.cssText='position:absolute;visibility:hidden;inset-inline-start:0;top:0';d.innerHTML='<div class="row"><span><i style="font-style:normal;white-space:nowrap">'+w+'</i></span></div>';document.body.append(d);const e=d.querySelector('i'),c=getComputedStyle(e),x=document.createElement('canvas').getContext('2d');x.font=c.fontWeight+' '+c.fontSize+' '+c.fontFamily;const v=Math.round(e.getBoundingClientRect().width/x.measureText(w).width*100);d.remove();return v}catch{return 0}}
 function settings(){const c=cfg();return`<section class="card"><button class="row" data-a="help">${ic('other')}<span>دليل الاستخدام<small>شرح التسجيل والحسابات والقروض والديون</small></span></button></section>
  <section class="card"><h2>الأساسيات</h2><button class="row" data-a="basics">${ic('gear')}<span>الشهر والدخل والمدخرات<small>يبدأ الشهر يوم ${ar(c.day)}${c.inc?`، والدخل ${num(c.inc)} ${esc(c.cur)}`:''}</small></span></button></section>
  <section class="card"><h2>المظهر</h2><button class="row" data-a="look"><i style="width:22px;height:22px;border-radius:50%;background:var(--btn);flex:none"></i><span>الألوان والإضاءة<small>${esc(PAL.find(p=>p[0]===okTh(c.theme).c)?.[1]||'لون خاص')}، ${MODE[okTh(c.theme).m]}</small></span></button></section>
+ <section class="card"><h2>الحماية</h2><button class="row" data-a="pin">${ic('lock')}<span>كلمة السر لفتح التطبيق (اختياري)<small>${c.lock?'مفعّلة، اضغط لتغييرها أو إيقافها':'غير مفعّلة'}</small></span></button></section>
  <section class="card"><h2>الحسابات</h2>${accs().map(a=>`<button class="row" data-a="acc" data-id="${esc(a.id)}">${ic(a.id==='cash'?'wallet':'bank')}<span>${esc(a.n)}</span><b class="n">${fmt(balOf(a))}</b></button>`).join('')}<div class="act"><button class="ln" data-a="acc">إضافة حساب</button></div></section>
  ${[1,0].map(o=>`<section class="card"><h2>${o?'ديون لي عند الآخرين':'الديون التي عليّ'}</h2>${debts(o).map(debtRow).join('')}<div class="act"><button class="ln" data-a="debt" data-o="${o||''}">${o?'إضافة دين لي':'إضافة دين عليّ'}</button></div></section>`).join('')}
  <section class="card"><h2>القروض</h2>${c.rec.filter(isLoan).map(loanRow).join('')}<div class="act"><button class="ln" data-a="loan">إضافة قرض</button></div></section>
@@ -332,6 +355,7 @@ const HELP=[
 ['bolt','البنود وحد الصرف',['من الإعدادات أضف بنودًا رئيسية وفرعية، أو عدّلها.','القروض ليست ضمن البنود. تظهر قروضك تحت «تسديد قسط» عند اختيار البند.','ضع حدًا شهريًا للبند، وسينبهك التطبيق عند تجاوزه.']],
 ['pie','الوضع العام والأشهر',['الأيقونة الدائرية في الأعلى تفتح «الوضع العام»: ما لك وما عليك حتى آخر حركة، ثم إيرادات الشهر ومصاريفه، ومقارنة آخر ستة أشهر.','الأخضر للإيرادات وما لك، والبرتقالي للمصاريف وما عليك، والأزرق للمدخرات.','تبويب «الأشهر» يعرض كل شهر سابق، و«السنوات» يقارن السنوات. اضغط على أي منها لترى تفاصيلها.','تبويب «فترة» يحسب الصرف بين تاريخين، لكل البنود أو لبند واحد.','تبويب «حقائق» يعرض الدخل المناسب لك، وأكثر ما تصرف عليه، وأكبر مصروف.','إضافة مجاميع السنوات السابقة اختيارية، ولا تغيّر رصيدك.','استخدم السهمين بجانب اسم الشهر للتنقل بين الأشهر.','«المتبقي من الدخل» هو الدخل بعد المصاريف والادخار وسداد الديون والإقراض، و«المتاح يوميًا» هو المتبقي مقسومًا على الأيام الباقية.']],
 ['gift','المظهر',['من الإعدادات افتح «المظهر»، واختر لونًا جاهزًا أو لونًا خاصًا بك.','اختر إضاءة فاتحة أو داكنة، أو اتركها حسب إعداد هاتفك.']],
+['lock','كلمة السر',['اختيارية. فعّلها من الإعدادات ← الحماية، بأرقام من ٤ إلى ٨.','عند التفعيل يظهر رمز استرجاع. احفظه خارج التطبيق، فهو الذي يفتحه إذا نسيت كلمة السر.','تغييرها أو إيقافها من المكان نفسه.']],
 ['phone','بياناتك',['بياناتك محفوظة في حسابك، وتظهر على أي جهاز تدخل منه بالحساب نفسه.','يحتاج التطبيق إلى الإنترنت.','إن توفر التنزيل على جهازك، تجد في آخر الإعدادات زرًا لتنزيل نسخة تفتح في Excel.']]];
 /* النوافذ */
 const F=()=>S.sheet.f;
@@ -359,10 +383,12 @@ const SH={
  confirm:()=>['تأكيد الحذف',`<p style="font-size:16px;font-weight:500">${esc(F().q)}</p><p class="mut">${esc(F().w)}</p><div class="act"><button type="button" class="del" data-a="yes">نعم، احذف</button><button type="button" class="ln" data-a="no">إلغاء</button></div>`],
  look:()=>{const t=okTh(F().t),own=!PAL.some(p=>p[0]===t.c);return['المظهر',`<div class="grp">اللون</div><div class="sw">${PAL.map(([c,n])=>`<button type="button" data-a="hue" data-c="${c}" aria-pressed="${c===t.c}"><i style="background:${c}"></i>${n}</button>`).join('')}</div><label>${own?'لونك الخاص (مستخدم الآن)':'أو اختر لونًا خاصًا بك'}<input type="color" id="thc" value="${t.c}"></label><div class="grp">الإضاءة</div><div class="seg">${Object.keys(MODE).map(m=>`<button type="button" data-a="mode" data-m="${m}" aria-pressed="${m===t.m}" class="${m===t.m?'on':''}">${MODE[m]}</button>`).join('')}</div><p class="mut">يُحفظ اختيارك مباشرة. إذا كان اللون فاتحًا جدًا، يغمّقه التطبيق قليلًا حتى تبقى الكتابة واضحة.</p><div class="act"><button type="button" class="pay" data-a="close">تم</button></div>`]},
  yr:()=>[S.sheet.id?'عام '+ar(S.sheet.id):'سنة سابقة',(S.sheet.id?'':fld('y','السنة','inputmode="numeric" placeholder="مثل: 2025"'))+fld('i','مجموع الدخل',dec)+fld('e','مجموع المصاريف',dec)+fld('sv','مجموع الادخار (اختياري)',dec)+'<p class="mut">أدخل فقط ما لم تسجله في هذا التطبيق. تُستخدم للإحصائيات ولا تغيّر رصيدك.</p>'+acts(S.sheet.id)],
+ pin:()=>{const on=!!cfg().lock,p=(k,l)=>fld(k,l,'class="pin" inputmode="numeric" maxlength="12"');return['كلمة السر',(on?p('old','كلمة السر الحالية'):'<p class="mut">أرقام فقط، من ٤ إلى ٨. يطلبها التطبيق عند كل فتح، وإذا ابتعدت عنه أكثر من دقيقة.</p>')+p('p1',on?'كلمة السر الجديدة':'كلمة السر')+p('p2','أعد كتابتها')+`<div class="act"><button class="pay">${on?'تغيير':'تفعيل'}</button>${on?'<button type="button" class="del" data-a="pinOff">إيقاف كلمة السر</button>':''}</div><p class="mut">تمنع من يمسك هاتفك من فتح التطبيق، لكنها لا تشفّر البيانات المحفوظة.</p>`]},
+ code:()=>['رمز الاسترجاع',`<p>فُعّلت كلمة السر. إذا نسيتها، فهذا الرمز يفتح التطبيق. <b>اكتبه الآن في مكان آمن خارج التطبيق</b>، فلن يظهر مرة أخرى.</p><b class="big n" id="rcode">${F().c}</b><div class="act"><button type="button" class="ln" data-a="copyCode">نسخ</button><button type="button" class="pay" data-a="close">حفظته</button></div>`],
  src:()=>['مصدر دخل',fld('n','اسم المصدر','placeholder="مثل: راتب أو إيجار شقة"')+acts(S.sheet.id)],
  cat:()=>['بند صرف',fld('n','اسم البند')+fld('b','حد الصرف الشهري (اختياري)',dec)+`<div class="chips">${['home','cart','food','car','bank','bolt','phone','health','school','me','gift','other'].map(k=>`<button type="button" data-a="icon" data-k="${k}" aria-label="أيقونة ${k}" class="${F().i===k?'on':''}">${ic(k)}</button>`).join('')}</div><div class="grp">البنود الفرعية</div>${F().s.map((s,j)=>`<label>${s.id?'':'بند فرعي جديد'}<input id="f-s${j}" data-j="${j}" value="${esc(s.n)}" aria-label="بند فرعي ${j+1}" autocomplete="off"></label>`).join('')}<div class="act"><button type="button" class="ln" data-a="sub">إضافة بند فرعي</button></div>`+acts(S.sheet.id)]
 };
-function draw(){if(!S.sheet){if(dlg.open)dlg.close();return}const[h,b]=SH[S.sheet.k]();dlg.innerHTML=`<form class="sh" id="sf"><div class="top"><h2>${h}</h2><button type="button" data-a="close" aria-label="إغلاق">${ic('x')}</button></div>${b}</form>`;if(!dlg.open)dlg.showModal()}
+function draw(){if(shut&&S.sheet){kept=S.sheet;S.sheet=null}if(!S.sheet){if(dlg.open)dlg.close();return}const[h,b]=SH[S.sheet.k]();dlg.innerHTML=`<form class="sh" id="sf"><div class="top"><h2>${h}</h2><button type="button" data-a="close" aria-label="إغلاق">${ic('x')}</button></div>${b}</form>`;if(!dlg.open)dlg.showModal()}
 const open=(k,f={},id='')=>{S.sheet={k,f,id};draw();dlg.scrollTop=0};
 const close=()=>{S.sheet=null;draw()};
 dlg.addEventListener('close',()=>{S.sheet=null});
@@ -376,6 +402,11 @@ const A={
  hue(b){return setTh({c:b.dataset.c})},mode(b){return setTh({m:b.dataset.m})},
  clear(){S.d={t:'exp',c:'',s:'',a:'',n:'',dt:'',k:'',k2:''};document.activeElement?.blur();bar();toast('أُلغيت الحركة ولم يُحفظ شيء')},
  help(){open('help')},
+ pin(){if(can())open('pin',{old:'',p1:'',p2:''})},
+ async pinOff(){if(busy||!can())return;busy=true;try{const m=await tryPin(F().old);if(m)return toast(F().old?m:'اكتب كلمة السر الحالية');if(await putCfg({lock:null})){close();render();toast('أُوقفت كلمة السر')}}finally{busy=false}},
+ async copyCode(){try{await navigator.clipboard.writeText(F().c);toast('نُسخ الرمز')}catch{toast('تعذّر النسخ، اكتبه يدويًا')}},
+ forgot(){rescue=true;paintLock()},unlockBack(){if(wipe)wipe=false;else rescue=false;paintLock()},wipeAsk(){wipe=true;paintLock()},
+ wipeNow(){if(local){setTries({n:0,t:0});STORE.wipe()}},
  tab(b){S.tab=b.dataset.k;render();main.scrollTop=0},
  moreM(){S.mn=(S.mn||12)+12;render()},
  goMonth(b){S.off=+b.dataset.o;S.hm=null;S.tab='now';render();$('mon').scrollIntoView();main.scrollTop-=60},
@@ -440,6 +471,9 @@ document.addEventListener('change',e=>{if(e.target.id==='thc'&&S.sheet?.k==='loo
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='thc'){if(S.sheet?.k==='look')paint({...F().t,c:t.value});return}if(D[t.id]){S.d[D[t.id]]=t.value;$('more').hidden=!dirty()}else if(t.dataset.r){S.r[t.dataset.r]=t.value}else if(t.id==='q'){S.q=t.value;$('res').innerHTML=results()}else if(S.sheet&&t.dataset.f)F()[t.dataset.f]=t.value;else if(S.sheet&&t.dataset.j)F().s[t.dataset.j].n=t.value});
 let busy=false;
 document.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;busy=true;try{
+ if(e.target.id==='lkf'){if(wipe)return;const v=$('lkIn').value;if(!v){$('lkIn').focus();return}$('lkOk').disabled=true;let m;try{m=await tryPin(v,rescue?'q':'h')}catch{m='تعذّر التحقق. أغلق التطبيق وافتحه من جديد'}
+  if(m){paintLock(m);$('lkIn').focus();return}const was=rescue;if(was)await putCfg({lock:null});unlocked=true;guard();if(was){close();toast('أُزيل القفل. فعّل كلمة سر جديدة من الإعدادات')}return}
+ if(shut)return;
  if(e.target.id==='bar'){const d=S.d,a=parse(d.a);if(!(a>0)){toast('اكتب مبلغًا صحيحًا');$('amt').focus();return}if(d.t==='exp'&&!d.c||d.t==='inc'&&!srcN(d.src)||isD(d.t)&&!okD(d.t,d.g)){open('pick');return}if(!can())return;if(isPay(d.t)&&over(d.g,a)){toast(over(d.g,a));return}if(d.t==='mv'&&(!d.k2||d.k===d.k2)){toast(d.k2?'اختر حسابين مختلفين':'أضف حسابًا ثانيًا أولًا');return}
   const t={id:uid(),t:d.t,a,c:d.t==='exp'?d.c:'',s:d.t==='exp'?d.s:'',n:d.n.trim(),d:d.dt||iso(new Date()),at:Date.now(),k:d.k,...(d.t==='mv'?{k2:d.k2}:{}),...(d.t==='inc'?{src:d.src}:{}),...(isD(d.t)?{g:d.g}:{})};if(t.t==='exp'){const q=findRec(t.c,t.s,t.d);if(q)t.r=q}
   const x=limit(t);
@@ -453,6 +487,8 @@ document.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;b
   const nid=id||uid(),v={id:nid,o:f.o?1:0,n,note:f.note.trim(),d:f.d,due:f.due,b:id?r3(b-dSum(id,addT(f))+dSum(id,payT(f))):f.k?0:b};ok=await putCfg({debts:id?l.map(x=>x.id===id?v:x):[...l,v]});
   if(ok&&!id&&f.k)ok=await putTx({id:uid(),t:addT(f),a:b,c:'',s:'',n:v.note,d:f.d,at:Date.now(),k:f.k,g:nid});if(ok&&S.d.t===addT(f)){S.d.t='exp';S.d.a=''}}
  else if(k==='yr'){const y=id||parse(f.y),i=opt(f.i),e=opt(f.e),sv=opt(f.sv),l=cfg().yrs||[],cy=period(0).y;if(!Number.isInteger(y)||y<1990||y>cy)return bad('اكتب سنة صحيحة، مثل '+ar(cy-1));if(!id&&l.some(x=>x.y===y))return bad('هذه السنة مضافة، عدّلها من بطاقتها');if(![i,e,sv].every(x=>x>=0))return bad('تحقق من المبالغ');if(!i&&!e)return bad('اكتب الدخل أو المصاريف');ok=await putCfg({yrs:[...l.filter(x=>x.y!==y),{y,i,e,s:sv}]})}
+ else if(k==='pin'){const a=digits(f.p1);if(!self.crypto?.subtle)return bad('هذا المتصفح لا يدعم كلمة السر');if(cfg().lock&&!f.old)return bad('اكتب كلمة السر الحالية');if(!/^\d{4,8}$/.test(a))return bad('اكتب من ٤ إلى ٨ أرقام');if(a!==digits(f.p2))return bad('كلمتا السر غير متطابقتين');const m=await tryPin(f.old);if(m)return bad(m);
+  const sl=b16(crypto.getRandomValues(new Uint8Array(16))),cd=[...crypto.getRandomValues(new Uint32Array(8))].map(x=>x%10).join('');const lock={s:sl,h:await mark(a,sl),q:await mark(cd,sl)};unlocked=true;if(!await putCfg({lock,...(cfgDoc?{}:{nu:1})}))return;setTries({n:0,t:0});render();open('code',{c:cd.slice(0,4)+' '+cd.slice(4)});return}
  else if(k==='src'){const n=f.n.trim(),l=cfg().src;if(!n)return bad('اكتب اسم المصدر');if(l.some(x=>!x.x&&x.id!==id&&x.n===n))return bad('هذا المصدر موجود من قبل');const v={id:id||uid(),n};ok=await putCfg({src:id?l.map(x=>x.id===id?v:x):[...l,v]});if(ok&&f.p){S.d.t='inc';S.d.src=v.id}}
  else if(k==='basics'){if(isNew())next='accs';const day=parse(f.day),inc=opt(f.inc),sav0=opt(f.sav0);if(!Number.isInteger(day)||day<1||day>28)return bad('يوم البداية بين ١ و ٢٨');if([inc,sav0].some(isNaN)||inc<0)return bad('تحقق من المبالغ');ok=await putCfg({nu:0,day,inc,sav0,cur:f.cur.trim()});S.off=0}
  else if(k==='rec'){const a=parse(f.a),n=opt(f.left),p=opt(f.pd),lb=f.lb.trim()?parse(f.lb):null,cf=cfg(),old=cf.rec.find(x=>x.id===id);if(!(a>0))return bad(f.loan?'اكتب قيمة القسط':'اكتب مبلغًا صحيحًا');if(f.loan&&lb===null)return bad('اكتب رصيد القرض');if(lb!==null&&!(lb>=0))return bad('رصيد القرض غير صحيح');if(![n,p].every(x=>Number.isInteger(x)&&x>=0))return bad('عدد الأقساط غير صحيح');
@@ -480,13 +516,17 @@ async function connect(){
   cfgDoc=null;months={};s.docs.forEach(d=>{if(d.id==='cfg')cfgDoc=d.data();else if(d.id.startsWith('m-'))months[d.id]=d.data().items||{}});
   tx=Object.values(months).flatMap(m=>Object.entries(m).filter(([,v])=>v).map(([id,v])=>({...v,id})));
   if(!s.metadata.fromCache){clearTimeout(slow);ready=true;s.docs.forEach(d=>made.add(d.id))}
+  guard();
   if(ready&&S.sheet?.k!=='look')theme(cfg().theme);
   render();if(!S.d.a)bar();else if(!/^acc/.test(document.activeElement?.id))barAcc();
  },()=>stop('انقطع الاتصال بالبيانات. أغلق الصفحة وافتحها من جديد'));
 }
+$('lock').addEventListener('cancel',e=>e.preventDefault());$('lock').addEventListener('close',()=>{if(shut)$('lock').showModal()});
+/* عند الابتعاد عن التطبيق أكثر من دقيقة يُقفل من جديد */
+document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(away&&Date.now()-away>6e4&&cfgDoc?.lock){unlocked=false;guard()}});
 let dayNow=iso(new Date());document.addEventListener('visibilitychange',()=>{const n=iso(new Date());if(!document.hidden&&n!==dayNow){dayNow=n;render()}});
 function start(d){if(d?.view)S=d;$('ok').innerHTML=ic('ok');render();bar();draw();connect()}
-const hot=self.claude?.hot;hot?.snapshot?.(()=>S);
+const hot=self.claude?.hot;hot?.snapshot?.(()=>['pin','code'].includes(S.sheet?.k)?{...S,sheet:null}:S);
 hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script></body></html>
