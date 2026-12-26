@@ -106,7 +106,7 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 <script>
 /* التخزين المحلي: يقدّم للتطبيق نفس واجهة قاعدة البيانات، ويحفظ في هذا الجهاز فقط */
 const STORE=(()=>{
- const KEY='masareef:v1',TYPES=['exp','inc','save','out','mv','rep','bor','col','len'];
+ const KEY='masareef:v1';
  const read=()=>{const r=localStorage.getItem(KEY);return r?JSON.parse(r):{}};
  const write=m=>{try{localStorage.setItem(KEY,JSON.stringify(m))}catch(e){throw{code:'quota_exceeded',message:String(e)}}};
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
@@ -120,33 +120,9 @@ const STORE=(()=>{
   const type=filename.endsWith('.csv')?'text/csv':'application/json',f=new File([data],filename,{type});
   if(navigator.maxTouchPoints>0&&navigator.canShare?.({files:[f]}))return navigator.share({files:[f]});
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
- /* ملف الاستعادة قد يأتي من أي مكان: نعيد بناء كل قيمة بنوعها المتوقع ونرفض ما سواها */
- const S=(x,n=200)=>typeof x==='string'?x.slice(0,n):'',N=x=>Number.isFinite(x)?x:0,I=x=>Math.max(0,Math.trunc(N(x))),L=x=>Array.isArray(x)?x.filter(obj):[];
- const D=x=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(x))return'';const d=new Date(x+'T00:00:00Z');return!isNaN(d)&&d.toISOString().startsWith(x)?x:''};
- const named=y=>({id:S(y.id,60),n:S(y.n),...(y.x?{x:true}:{})});
- const clean=raw=>{
-  if(!obj(raw)||raw.app!=='masareef'||!obj(raw.docs))throw Error('format');
-  const out={};let count=0;
-  for(const[k,d]of Object.entries(raw.docs)){
-   if(k==='cfg'&&obj(d)){const c={...(I(d.cv)?{cv:I(d.cv)}:{}),day:Math.min(28,Math.max(1,I(d.day)||1)),cur:S(d.cur,20),inc:N(d.inc),bal0:N(d.bal0),sav0:N(d.sav0),
-     ...(obj(d.theme)&&/^#[0-9a-f]{6}$/i.test(d.theme.c)&&['auto','light','dark'].includes(d.theme.m)?{theme:{c:d.theme.c,m:d.theme.m}}:{}),...(d.nu===1?{nu:1}:{}),...(Array.isArray(d.yrs)?{yrs:d.yrs.filter(x=>obj(x)&&Number.isInteger(x.y)&&x.y>=1990&&x.y<=2200).slice(0,100).map(x=>({y:x.y,i:Math.max(0,N(x.i)),e:Math.max(0,N(x.e)),s:Math.max(0,N(x.s))}))}:{}),
-     rec:L(d.rec).filter(r=>N(r.a)>0).map(r=>({id:S(r.id,60),a:N(r.a),c:S(r.c,60),s:S(r.s,60),k:S(r.k,60),left:I(r.left),pd:Math.trunc(N(r.pd)),lb:Number.isFinite(r.lb)?r.lb:null})),
-     debts:L(d.debts).filter(x=>D(x.d)).map(x=>({...named(x),o:x.o?1:0,note:S(x.note),d:D(x.d),due:D(x.due),b:N(x.b)}))};
-    if(Array.isArray(d.cats))c.cats=L(d.cats).map(x=>({...named(x),i:S(x.i,20),b:N(x.b),s:L(x.s).map(named)}));
-    if(Array.isArray(d.src))c.src=L(d.src).map(named);
-    const acc=L(d.acc).map(x=>({...named(x),b:N(x.b)}));if(acc.some(a=>!a.x))c.acc=acc;
-    out.cfg=c}
-   else if(/^m-\d{4}-\d{2}$/.test(k)&&obj(d)&&obj(d.items))for(const[id,t]of Object.entries(d.items)){
-    if(!obj(t)||!TYPES.includes(t.t)||!(N(t.a)>0)||!D(t.d)||!/^[\w-]{1,60}$/.test(id))continue;
-    const v={t:t.t,a:t.a,d:t.d,at:N(t.at)};for(const f of['c','s','n','k','k2','r','g','src'])if(typeof t[f]==='string')v[f]=S(t[f]);
-    ((out['m-'+t.d.slice(0,7)]??={items:{}}).items)[id]=v;count++}}
-  if(!out.cfg)throw Error('format');return{docs:out,count}};
- /* قفل الشاشة يخص هذا الهاتف، فلا يدخل في النسخة الاحتياطية */
- const noLock=m=>{if(!m.cfg)return m;const{lock,...c}=m.cfg;return{...m,cfg:c}};
  const os=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'ios':/Android/.test(navigator.userAgent)?'android':'other';
  return{os,installed:()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,
-  file:()=>JSON.stringify({app:'masareef',v:1,at:new Date().toISOString(),docs:noLock(read())}),clean,replace:d=>{const k=read().cfg?.lock;write(k?{...d,cfg:{...d.cfg,lock:k}}:d);fire()},wipe:()=>{localStorage.removeItem(KEY);localStorage.removeItem('masareef:backup');location.reload()},save,
-  last:()=>{try{return+localStorage.getItem('masareef:backup')||0}catch{return 0}},mark:()=>{try{localStorage.setItem('masareef:backup',Date.now())}catch{}},
+  replace:d=>{write(d);fire()},wipe:()=>{localStorage.removeItem(KEY);localStorage.removeItem('masareef:backup');location.reload()},save,
   claude:{use:async n=>n==='db'?{collection:()=>col}:n==='user'?{id:async()=>'me'}:n==='downloads'?{save}:null}};
 })();
 self.claude=STORE.claude;
@@ -274,6 +250,41 @@ const tryPin=async(v,key='h')=>{const L=cfgDoc?.lock,w=waitS();if(!L)return'';if
  if((key==='a'?await mark(plain(v),L.as):await mark(digits(v),L.s))===L[key]){setTries({n:0,t:0});return''}
  const n=tries.n+1;setTries({n,t:n<5?0:Date.now()+Math.min(900,30*2**(n-5))*1000});return n>=5?`غير صحيح. انتظر ${ar(waitS())} ثانية ثم حاول`:'غير صحيح، حاول مرة أخرى'};
 const local=typeof STORE!=='undefined';
+/* النسخ الاحتياطي. raw آخر ما وصل من المستندات. قفل الشاشة يخص هذا الجهاز فلا يدخل في الملف */
+let raw={},pend=null,half=null;
+const BK='masareef:backup',lastBk=()=>{try{return+localStorage.getItem(BK)||0}catch{return 0}};
+const backupText=()=>{const{lock,...c}=raw.cfg||{...cfg(),cv:2,nu:1};return JSON.stringify({app:'masareef',v:1,at:new Date().toISOString(),docs:{...raw,cfg:c}})};
+const clean=(()=>{const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+ /* ملف الاستعادة قد يأتي من أي مكان: نعيد بناء كل قيمة بنوعها المتوقع ونرفض ما سواها */
+ const S=(x,n=200)=>typeof x==='string'?x.slice(0,n):'',N=x=>Number.isFinite(x)?x:0,I=x=>Math.max(0,Math.trunc(N(x))),L=x=>Array.isArray(x)?x.filter(obj):[];
+ const D=x=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(x))return'';const d=new Date(x+'T00:00:00Z');return!isNaN(d)&&d.toISOString().startsWith(x)?x:''};
+ const named=y=>({id:S(y.id,60),n:S(y.n),...(y.x?{x:true}:{})});
+ return raw=>{
+  if(!obj(raw)||raw.app!=='masareef'||!obj(raw.docs))throw Error('format');
+  const out={};let count=0;
+  for(const[k,d]of Object.entries(raw.docs)){
+   if(k==='cfg'&&obj(d)){const c={...(I(d.cv)?{cv:I(d.cv)}:{}),day:Math.min(28,Math.max(1,I(d.day)||1)),cur:S(d.cur,20),inc:N(d.inc),bal0:N(d.bal0),sav0:N(d.sav0),
+     ...(obj(d.theme)&&/^#[0-9a-f]{6}$/i.test(d.theme.c)&&['auto','light','dark'].includes(d.theme.m)?{theme:{c:d.theme.c,m:d.theme.m}}:{}),...(d.nu===1?{nu:1}:{}),...(Array.isArray(d.yrs)?{yrs:d.yrs.filter(x=>obj(x)&&Number.isInteger(x.y)&&x.y>=1990&&x.y<=2200).slice(0,100).map(x=>({y:x.y,i:Math.max(0,N(x.i)),e:Math.max(0,N(x.e)),s:Math.max(0,N(x.s))}))}:{}),
+     rec:L(d.rec).filter(r=>N(r.a)>0).map(r=>({id:S(r.id,60),a:N(r.a),c:S(r.c,60),s:S(r.s,60),k:S(r.k,60),left:I(r.left),pd:Math.trunc(N(r.pd)),lb:Number.isFinite(r.lb)?r.lb:null})),
+     debts:L(d.debts).filter(x=>D(x.d)).map(x=>({...named(x),o:x.o?1:0,note:S(x.note),d:D(x.d),due:D(x.due),b:N(x.b)}))};
+    if(Array.isArray(d.cats))c.cats=L(d.cats).map(x=>({...named(x),i:S(x.i,20),b:N(x.b),s:L(x.s).map(named)}));
+    if(Array.isArray(d.src))c.src=L(d.src).map(named);
+    const acc=L(d.acc).map(x=>({...named(x),b:N(x.b)}));if(acc.some(a=>!a.x))c.acc=acc;
+    out.cfg=c}
+   else if(/^m-\d{4}-\d{2}$/.test(k)&&obj(d)&&obj(d.items))for(const[id,t]of Object.entries(d.items)){
+    if(!obj(t)||!Object.hasOwn(T,t.t)||!(N(t.a)>0)||!D(t.d)||!/^[\w-]{1,60}$/.test(id))continue;
+    const v={t:t.t,a:t.a,d:t.d,at:N(t.at)};for(const f of['c','s','n','k','k2','r','g','src'])if(typeof t[f]==='string')v[f]=S(t[f]);
+    ((out['m-'+t.d.slice(0,7)]??={items:{}}).items)[id]=v;count++}}
+  if(!out.cfg&&!count)throw Error('format');return{docs:out,count}};
+})();
+if(local)Object.assign(STORE,{clean,file:backupText});
+/* تستبدل كل المستندات. الشهور غير الموجودة في الملف تُفرّغ، وإن تعذّر حفظ أي مستند تُعاد المستندات السابقة */
+const putAll=docs=>run(async()=>{const old=raw,to={...docs,cfg:{...(docs.cfg||{nu:1}),...(old.cfg?.lock?{lock:old.cfg.lock}:{})}};for(const k in old)if(!to[k])to[k]={items:{}};
+ if(local){STORE.replace(to);Object.keys(to).forEach(k=>made.add(k));return}
+ const ks=Object.keys(to).sort((a,b)=>(a==='cfg')-(b==='cfg')),done=[];
+ try{for(const k of ks){done.push(k);await col.doc(k).set(to[k]);made.add(k)}}
+ catch(e){let bad=false;for(const k of done)for(let n=0;;n++){try{await col.doc(k).set(old[k]||(k==='cfg'?{nu:1}:{items:{}}));break}catch{if(n===3){bad=true;break}await new Promise(f=>setTimeout(f,1000*2**n))}}
+  half=bad?old:null;throw bad?{code:'half'}:e}half=null});
 function paintLock(m=''){const el=$('lock'),byQ=rescue==='a';el.innerHTML=wipe?`<form id="lkf">${ic('lock')}<h2>مسح كل البيانات؟</h2><p>ستُحذف كل حركاتك وحساباتك من هذا الهاتف ولا يمكن التراجع. بعدها يمكنك استعادة نسخة احتياطية إن كانت لديك.</p><button type="button" data-a="wipeNow">نعم، امسح كل شيء</button><button type="button" class="txt" data-a="unlockBack">رجوع</button></form>`
  :`<form id="lkf">${ic('lock')}<h2>${byQ?'سؤال الاسترجاع':rescue?'رمز الاسترجاع':'مصاريفي مقفل'}</h2><p>${byQ?esc(cfgDoc.lock.w):rescue?'اكتب الرمز المكوّن من ٨ أرقام الذي ظهر لك عند تفعيل كلمة السر.':'اكتب كلمة السر لفتح التطبيق.'}</p><input id="lkIn" ${byQ?'style="text-align:center"':'class="pin" inputmode="numeric"'} autocomplete="off" aria-label="${byQ?'الجواب':rescue?'رمز الاسترجاع':'كلمة السر'}"><div id="lkMsg" role="alert">${esc(m)}</div><button id="lkOk">فتح</button><button type="button" class="txt" data-a="${rescue?'unlockBack':'forgot'}">${rescue?'رجوع':'نسيت كلمة السر'}</button>${byQ?'<button type="button" class="txt" data-a="useCode">استخدم رمز الاسترجاع</button>':rescue?(local?'<button type="button" class="txt" data-a="wipeAsk">لا أستطيع الدخول</button>':'<p>إذا لم تستطع الدخول، فاطلب من Claude إزالة القفل.</p>'):''}</form>`}
 function guard(){const L=cfgDoc?.lock,on=!!L&&!unlocked;if(on===shut)return;shut=on;
@@ -281,7 +292,7 @@ function guard(){const L=cfgDoc?.lock,on=!!L&&!unlocked;if(on===shut)return;shut
  else{$('lock').close();$('lock').innerHTML='';if(kept&&!S.sheet)S.sheet=kept;kept=null;draw()}}
 /* حفظ البيانات: مستند لكل شهر، كتابة واحدة في كل مرة */
 let chain=Promise.resolve();const made=new Set();
-const fail=e=>toast(e?.code==='quota_exceeded'?'مساحة الحفظ ممتلئة، لم يُحفظ التغيير':'تعذّر الحفظ. تحقق من الاتصال ثم أعد المحاولة');
+const fail=e=>toast(e?.code==='half'?'لم تكتمل الاستعادة. لا تغلق التطبيق، واضغط «إرجاع بياناتي السابقة»':e?.code==='quota_exceeded'?'مساحة الحفظ ممتلئة، لم يُحفظ التغيير':'تعذّر الحفظ. تحقق من الاتصال ثم أعد المحاولة');
 const run=f=>{const p=chain.then(f);chain=p.catch(()=>{});return p.then(()=>true,e=>{fail(e);return false})};
 const can=()=>{if(!ready)toast(msg);return ready};
 const wr=(date,id,v)=>run(async()=>{const k='m-'+date.slice(0,7),r=col.doc(k),b={items:{[id]:v}};if(made.has(k))await r.update(b);else{await r.set(b);made.add(k)}});
@@ -381,7 +392,7 @@ const factsTab=()=>{const ms=byMonth(),done=ms.filter(([o])=>o<0).slice(0,12),us
 const TABS={now:['الآن',nowTab],months:['الأشهر',monthsTab],years:['السنوات',yearsTab],range:['فترة',rangeTab],facts:['حقائق',factsTab]};
 function report(){const k=TABS[S.tab]?S.tab:'now';return`<nav class="tabs"><div class="in">${Object.keys(TABS).map(t=>`<button data-a="tab" data-k="${t}" class="${t===k?'on':''}" aria-pressed="${t===k}">${TABS[t][0]}</button>`).join('')}</div></nav>`+(ready||k==='now'?TABS[k][1]():`<div class="empty"><b>${esc(msg)}</b></div>`)}
 let dl=null;
-const VER='22';
+const VER='23';
 /* يقارن عرض النص الفعلي بعرضه المتوقع: 100% تعني أن المتصفح لا يكبّر الخط */
 function scale(){try{const w='مصاريف الشهر والدخل',d=document.createElement('div');d.className='card';d.style.cssText='position:absolute;visibility:hidden;inset-inline-start:0;top:0';d.innerHTML='<div class="row"><span><i style="font-style:normal;white-space:nowrap">'+w+'</i></span></div>';document.body.append(d);const e=d.querySelector('i'),c=getComputedStyle(e),x=document.createElement('canvas').getContext('2d');x.font=c.fontWeight+' '+c.fontSize+' '+c.fontFamily;const v=Math.round(e.getBoundingClientRect().width/x.measureText(w).width*100);d.remove();return v}catch{return 0}}
 function settings(){const c=cfg();return`<section class="card"><button class="row" data-a="help">${ic('other')}<span>دليل الاستخدام<small>شرح التسجيل والحسابات والقروض والديون</small></span></button></section>
@@ -394,7 +405,7 @@ function settings(){const c=cfg();return`<section class="card"><button class="ro
  <section class="card"><h2>الدفعات الشهرية الأخرى</h2>${c.rec.filter(r=>!isLoan(r)).map(r=>`<button class="row" data-a="rec" data-id="${esc(r.id)}">${ic(cat(r.c)?.i)}<span>${esc(label(r.c,r.s))}${r.left?`<small>باقي ${ar(left(r))} من ${ar(r.left)} قسط</small>`:''}</span><b class="n">${fmt(r.a)}</b></button>`).join('')}<div class="act"><button class="ln" data-a="rec">إضافة دفعة شهرية</button></div></section>
  <section class="card"><h2>مصادر الدخل</h2>${c.src.filter(x=>!x.x).map(x=>`<button class="row" data-a="src" data-id="${esc(x.id)}">${ic('in')}<span>${esc(x.n)}</span></button>`).join('')}<div class="act"><button class="ln" data-a="src">إضافة مصدر</button></div></section>
  <section class="card"><h2>بنود الصرف</h2>${c.cats.filter(k=>!k.x&&k.id!=='loan').map(k=>`<button class="row" data-a="cat" data-id="${esc(k.id)}">${ic(k.i)}<span>${esc(k.n)}<small>${esc(k.s.filter(x=>!x.x).map(x=>x.n).join('، '))}</small></span>${k.b?`<small>حد ${num(k.b)}</small>`:''}</button>`).join('')}<div class="act"><button class="ln" data-a="cat">إضافة بند</button></div></section>
- <section class="card"><h2>النسخ الاحتياطي</h2><p class="mut">بياناتك في هذا الهاتف فقط. ${STORE.last()?'آخر نسخة: '+sd(new Date(STORE.last())):'لم تحفظ نسخة بعد.'}</p><div class="act"><button class="pay" data-a="backup">حفظ نسخة</button><button class="ln" data-a="pickFile">استعادة نسخة</button></div><div class="act"><button class="ln" data-a="csv">تنزيل الحركات لبرنامج Excel</button></div></section><p class="mut" id="ver" style="text-align:center">الإصدار ${ar(VER)}، حجم الخط ${ar(scale())}٪</p>`}
+ ${half?'<section class="card"><h2>استعادة لم تكتمل</h2><p>انقطع الاتصال أثناء الاستعادة. لا تغلق التطبيق قبل إرجاع بياناتك السابقة.</p><div class="act"><button class="pay" data-a="putBack">إرجاع بياناتي السابقة</button></div></section>':''}<section class="card"><h2>النسخ الاحتياطي</h2><p class="mut">${local?'بياناتك في هذا الهاتف فقط.':'بياناتك محفوظة في حسابك، وهذه نسخة إضافية للاحتياط.'} ${lastBk()?'آخر نسخة من هذا الجهاز: '+sd(new Date(lastBk())):'لم تحفظ نسخة بعد.'}</p><div class="act">${dl?'<button class="pay" data-a="backup">حفظ نسخة</button>':''}<button class="ln" data-a="pickFile">استعادة نسخة</button></div>${dl?'<div class="act"><button class="ln" data-a="csv">تنزيل الحركات لبرنامج Excel</button></div>':''}</section><p class="mut" id="ver" style="text-align:center">الإصدار ${ar(VER)}، حجم الخط ${ar(scale())}٪</p>`}
 
 function render(){
  const b=cfg().acc.reduce((v,a)=>v+balOf(a),0),s=savOf();
@@ -441,7 +452,6 @@ const accSel=(k,l,none)=>`<label>${l}<select id="f-${k}" data-f="${k}">${none?`<
 const seg=(a,cur)=>`<div class="seg">${Object.keys(T).map(k=>`<button type="button" data-a="${a}" data-k="${k}" class="${k===cur?'on':''}">${T[k]}</button>`).join('')}</div>`;
 const acts=d=>`<div class="act"><button class="pay">حفظ</button>${d?'<button type="button" class="del" data-a="ask">حذف</button>':''}</div>`;
 const SH={
- restore:()=>['استعادة نسخة',`<p>في الملف ${ar(pend.count)} حركة. ستحل محل كل البيانات الموجودة الآن في هذا الهاتف${tx.length?`، وعددها ${ar(tx.length)} حركة`:''}، ولا يمكن التراجع.</p><div class="act"><button type="button" class="del" data-a="doRestore">استبدال البيانات</button><button type="button" class="ln" data-a="close">إلغاء</button></div>`],
  help:()=>['دليل الاستخدام',HELP.map(([i,h,l],j)=>`<details class="hlp" ${j?'':'open'}><summary class="row">${ic(i)}<span>${h}</span></summary><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></details>`).join('')],
  pick:()=>['نوع الحركة والبند',seg('ptype',S.d.t)+(S.d.t==='exp'?cfg().cats.filter(c=>!c.x&&c.id!=='loan').map(c=>`<div class="grp">${ic(c.i)}${esc(c.n)}</div><div class="chips">${[{id:'',n:'عام'},...c.s.filter(s=>!s.x)].map(s=>`<button type="button" data-a="choose" data-c="${esc(c.id)}" data-s="${esc(s.id)}" class="${S.d.c===c.id&&S.d.s===s.id?'on':''}">${esc(s.n)}</button>`).join('')}</div>`).join('')+loanPick():S.d.t==='inc'?`<div class="grp">${ic('in')}مصدر الدخل</div><div class="chips">${cfg().src.filter(x=>!x.x).map(x=>`<button type="button" data-a="chsrc" data-id="${esc(x.id)}" class="${S.d.src===x.id?'on':''}">${esc(x.n)}</button>`).join('')}</div><div class="act"><button type="button" class="ln" data-a="src" data-p="1">إضافة مصدر</button></div>`:isD(S.d.t)?`<div class="grp">${ic('me')}${ASK[S.d.t]}</div><div class="chips">${debts(mine(S.d.t)).filter(x=>!isPay(S.d.t)||debtBal(x)>0).map(x=>`<button type="button" data-a="chdebt" data-id="${esc(x.id)}" class="${S.d.g===x.id?'on':''}">${esc(x.n)} ${num(debtBal(x))}</button>`).join('')||'<span class="mut">لا توجد ديون مسجلة.</span>'}</div><div class="act"><button type="button" class="ln" data-a="debt" data-o="${mine(S.d.t)?1:''}">إضافة دين جديد</button></div>`:`<div class="act"><button type="button" class="pay" data-a="close">تم</button></div>`)],
  edit:()=>['تعديل الحركة',seg('etype',F().t)+`<div class="two">${fld('a','المبلغ',dec)}${fld('d','التاريخ','type="date" required')}</div>${F().t==='exp'?catSel():''}${isD(F().t)||F().t==='exp'&&F().k==='-'?`<label>${F().t==='exp'?'لمن الدين؟':'الدين'}<select id="f-g" data-f="g"><option value="">اختر الدين</option>${debtOpt(F().g,F().t==='exp'?'bor':F().t)}</select></label>`:''}${F().t==='inc'?`<label>مصدر الدخل<select id="f-src" data-f="src"><option value="">غير محدد</option>${cfg().src.filter(x=>!x.x||x.id===F().src).map(x=>`<option value="${esc(x.id)}" ${x.id===F().src?'selected':''}>${esc(x.n)}</option>`).join('')}</select></label>`:''}${F().t==='mv'?`<div class="two">${accSel('k','من حساب')}${accSel('k2','إلى حساب')}</div>`:accSel('k',accLbl(F().t),isAdd(F().t)?'دون حساب':F().t==='exp'&&(debts(0).length||F().k==='-')?NOPAY:'')}${fld('n','ملاحظة')}`+acts(1)],
@@ -457,6 +467,7 @@ const SH={
  yr:()=>[S.sheet.id?'عام '+ar(S.sheet.id):'سنة سابقة',(S.sheet.id?'':fld('y','السنة','inputmode="numeric" placeholder="مثل: 2025"'))+fld('i','مجموع الدخل',dec)+fld('e','مجموع المصاريف',dec)+fld('sv','مجموع الادخار (اختياري)',dec)+'<p class="mut">أدخل فقط ما لم تسجله في هذا التطبيق. تُستخدم للإحصائيات ولا تغيّر رصيدك.</p>'+acts(S.sheet.id)],
  pin:()=>{const on=!!cfg().lock,p=(k,l)=>fld(k,l,'class="pin" inputmode="numeric" maxlength="12"');return['كلمة السر',(on?p('old','كلمة السر الحالية'):'<p class="mut">أرقام فقط، من ٤ إلى ٨. يطلبها التطبيق عند كل فتح، وإذا ابتعدت عنه أكثر من دقيقة.</p>')+p('p1',on?'كلمة السر الجديدة (اتركها فارغة إن لم ترد تغييرها)':'كلمة السر')+p('p2','أعد كتابتها')+`<div class="grp">سؤال الاسترجاع (اختياري)</div><p class="mut">إذا نسيت كلمة السر، تجيب عنه فيُفتح التطبيق. اختر سؤالًا لا يعرف جوابه غيرك.</p>`+fld('w','السؤال','maxlength="120" placeholder="مثل: ما اسم أول مدرسة درست فيها؟"')+fld('an',on&&cfg().lock.w?'الجواب (اتركه فارغًا إن لم ترد تغييره)':'الجواب','maxlength="80"')+`<div class="act"><button class="pay">${on?'حفظ':'تفعيل'}</button>${on?'<button type="button" class="del" data-a="pinOff">إيقاف كلمة السر</button>':''}</div><p class="mut">تمنع من يمسك هاتفك من فتح التطبيق، لكنها لا تشفّر البيانات المحفوظة.</p>`]},
  code:()=>['رمز الاسترجاع',`<p>فُعّلت كلمة السر. إذا نسيتها، فهذا الرمز يفتح التطبيق. <b>اكتبه الآن في مكان آمن خارج التطبيق</b>، فلن يظهر مرة أخرى.</p><b class="big n" id="rcode">${F().c}</b><div class="act"><button type="button" class="ln" data-a="copyCode">نسخ</button><button type="button" class="pay" data-a="close">حفظته</button></div>`],
+ restore:()=>['استعادة نسخة',pend?`<p>في الملف ${ar(pend.count)} حركة. ستحل محل كل البيانات الموجودة الآن في ${local?'هذا الهاتف':'حسابك'}${tx.length?`، وعددها ${ar(tx.length)} حركة`:''}. يظهر زر «تراجع» لثوانٍ فقط، فاحفظ نسخة من بياناتك الحالية أولًا إن كنت تحتاجها.</p><div class="act"><button type="button" class="del" data-a="doRestore">استبدال البيانات</button><button type="button" class="ln" data-a="close">إلغاء</button></div>`:''],
  src:()=>['مصدر دخل',fld('n','اسم المصدر','placeholder="مثل: راتب أو إيجار شقة"')+acts(S.sheet.id)],
  cat:()=>['بند صرف',fld('n','اسم البند')+fld('b','حد الصرف الشهري (اختياري)',dec)+`<div class="chips">${['home','cart','food','car','bank','bolt','phone','health','school','me','gift','other'].map(k=>`<button type="button" data-a="icon" data-k="${k}" aria-label="أيقونة ${k}" class="${F().i===k?'on':''}">${ic(k)}</button>`).join('')}</div><div class="grp">البنود الفرعية</div>${F().s.map((s,j)=>`<label>${s.id?'':'بند فرعي جديد'}<input id="f-s${j}" data-j="${j}" value="${esc(s.n)}" aria-label="بند فرعي ${j+1}" autocomplete="off"></label>`).join('')}<div class="act"><button type="button" class="ln" data-a="sub">إضافة بند فرعي</button></div>`+acts(S.sheet.id)]
 };
@@ -469,15 +480,15 @@ const s0=x=>x?String(x):'';
 const limit=t=>{const c=cat(t.c);if(t.t!=='exp'||!c?.b)return'';const p=period(0);if(t.d<p.from||t.d>p.to)return'';const v=sum(inP(p).filter(x=>x.c===c.id&&x.id!==t.id),'exp')+t.a;return v>c.b?`، وتجاوزت حد «${c.n}» بمقدار ${fmt(v-c.b)}`:''};
 
 const setTh=async p=>{if(!can())return;const t=okTh({...F().t,...p});F().t=t;theme(t);draw();if(!await putCfg({theme:t,...(cfgDoc?{}:{nu:1})}))theme(cfg().theme)};
-const inst=()=>STORE.installed()||STORE.os==='other'?'':`<section class="card"><h2>أضف التطبيق إلى شاشتك الرئيسية</h2><p>${STORE.os==='ios'?'في Safari اضغط زر المشاركة (مربع يخرج منه سهم)، ثم «إضافة إلى الشاشة الرئيسية»، ثم افتح التطبيق من أيقونته.':'في Chrome اضغط النقاط الثلاث، ثم «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».'}</p>${STORE.os==='ios'?'<p class="mut">افعل ذلك قبل إدخال بياناتك، لأن ما تسجله هنا في Safari لا ينتقل إلى الأيقونة.</p>':''}</section>`;
-const remind=()=>tx.length>=15&&Date.now()-STORE.last()>30*864e5?'<section class="card"><h2>احفظ نسخة احتياطية</h2><div class="row"><span>بياناتك في هذا الهاتف فقط<small>احفظ نسخة خارج الهاتف حتى لا تضيع.</small></span><button class="pay" data-a="backup">حفظ</button></div></section>':'';
 const fileIn=document.createElement('input');fileIn.type='file';fileIn.id='restoreFile';fileIn.hidden=true;fileIn.accept='.json,application/json';document.body.append(fileIn);
-let pend=null;
-fileIn.addEventListener('change',async()=>{const f=fileIn.files[0];fileIn.value='';if(!f)return;try{pend=STORE.clean(JSON.parse(await f.text()));open('restore')}catch{toast('هذا الملف ليس نسخة احتياطية من التطبيق')}});
+fileIn.addEventListener('change',async()=>{const f=fileIn.files[0];fileIn.value='';if(!f)return;try{pend=clean(JSON.parse(await f.text()));open('restore')}catch{toast('هذا الملف ليس نسخة احتياطية من التطبيق')}});
+const inst=()=>STORE.installed()||STORE.os==='other'?'':`<section class="card"><h2>أضف التطبيق إلى شاشتك الرئيسية</h2><p>${STORE.os==='ios'?'في Safari اضغط زر المشاركة (مربع يخرج منه سهم)، ثم «إضافة إلى الشاشة الرئيسية»، ثم افتح التطبيق من أيقونته.':'في Chrome اضغط النقاط الثلاث، ثم «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».'}</p>${STORE.os==='ios'?'<p class="mut">افعل ذلك قبل إدخال بياناتك، لأن ما تسجله هنا في Safari لا ينتقل إلى الأيقونة.</p>':''}</section>`;
+const remind=()=>tx.length>=15&&Date.now()-lastBk()>30*864e5?'<section class="card"><h2>احفظ نسخة احتياطية</h2><div class="row"><span>بياناتك في هذا الهاتف فقط<small>احفظ نسخة خارج الهاتف حتى لا تضيع.</small></span><button class="pay" data-a="backup">حفظ</button></div></section>':'';
 const A={
- async backup(){try{await STORE.save({filename:'masareef-backup-'+iso(new Date())+'.json',data:STORE.file()});STORE.mark();render();toast('جُهزت النسخة. احتفظ بها خارج الهاتف')}catch{toast('لم تُحفظ النسخة')}},
- pickFile(){fileIn.click()},
- doRestore(){try{STORE.replace(pend.docs);made.clear();Object.keys(pend.docs).forEach(k=>made.add(k));pend=null;S.view='home';S.off=0;close();render();bar();toast('استُعيدت النسخة')}catch(e){fail(e)}},
+ async backup(){if(!can())return;try{await dl.save({filename:'masareef-backup-'+iso(new Date())+'.json',data:backupText()});try{localStorage.setItem(BK,Date.now())}catch{}render();toast(local?'جُهزت النسخة. احتفظ بها خارج الهاتف':'جُهزت النسخة. احتفظ بها في مكان خاص')}catch{toast('لم تُحفظ النسخة')}},
+ async putBack(){if(busy||!half)return;busy=true;const o=half;try{if(await putAll(o))toast('عادت بياناتك السابقة');render()}finally{busy=false}},
+ pickFile(){if(can())fileIn.click()},
+ async doRestore(){if(busy||!can()||!pend)return;busy=true;const old=raw,b=dlg.querySelector('[data-a=doRestore]');b.disabled=true;b.textContent='جارٍ الاستعادة…';try{const ok=await putAll(pend.docs);pend=null;if(ok){S.view='home';S.off=0;S.r=S.rs=null}else if(half)S.view='settings';close();if(half)setTimeout(()=>main.querySelector('[data-a=putBack]')?.scrollIntoView({block:'center'}));render();bar();if(ok)toast('استُعيدت النسخة',()=>putAll(old))}finally{busy=false}},
  look(){if(can())open('look',{t:okTh(cfg().theme)})},
  hue(b){return setTh({c:b.dataset.c})},mode(b){return setTh({m:b.dataset.m})},
  clear(){S.d={t:'exp',c:'',s:'',a:'',n:'',dt:'',k:'',k2:''};document.activeElement?.blur();bar();toast('أُلغيت الحركة ولم يُحفظ شيء')},
@@ -601,7 +612,7 @@ async function connect(){
  if(!db||!id)return stop('سجّل الدخول ثم أعد المحاولة');
  col=db.collection('data/users/'+id);
  col.onSnapshot(s=>{
-  cfgDoc=null;months={};s.docs.forEach(d=>{if(d.id==='cfg')cfgDoc=d.data();else if(d.id.startsWith('m-'))months[d.id]=d.data().items||{}});
+  raw=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));cfgDoc=null;months={};s.docs.forEach(d=>{if(d.id==='cfg')cfgDoc=d.data();else if(d.id.startsWith('m-'))months[d.id]=d.data().items||{}});
   tx=Object.values(months).flatMap(m=>Object.entries(m).filter(([,v])=>v).map(([id,v])=>({...v,id})));
   if(!s.metadata.fromCache){clearTimeout(slow);ready=true;s.docs.forEach(d=>made.add(d.id))}
   guard();
@@ -614,7 +625,7 @@ $('lock').addEventListener('cancel',e=>e.preventDefault());$('lock').addEventLis
 document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(away&&Date.now()-away>6e4&&cfgDoc?.lock){unlocked=false;guard()}});
 let dayNow=iso(new Date());document.addEventListener('visibilitychange',()=>{const n=iso(new Date());if(!document.hidden&&n!==dayNow){dayNow=n;render()}});
 function start(d){if(d?.view)S=d;$('ok').innerHTML=ic('ok');render();bar();draw();connect()}
-const hot=self.claude?.hot;hot?.snapshot?.(()=>['pin','code'].includes(S.sheet?.k)?{...S,sheet:null}:S);
+const hot=self.claude?.hot;hot?.snapshot?.(()=>['pin','code','restore'].includes(S.sheet?.k)?{...S,sheet:null}:S);
 hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script></body></html>

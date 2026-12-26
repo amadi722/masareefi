@@ -25,18 +25,9 @@ r('debts:[],day:24,','debts:[],day:1,')
 r("['أسهم','قرض الجامعة','قرض السيارة']","['قرض شخصي','قرض السيارة','قرض السكن']")
 # نصوص تخص هذه النسخة
 s,n=re.subn(r"\['phone','بياناتك',\[.*?\]\]\];","""['phone','بياناتك',['بياناتك محفوظة في هذا الهاتف فقط، ولا تُرسل إلى أي مكان ولا يراها أحد غيرك.','التطبيق يعمل دون إنترنت بعد أول فتح.','إذا حذفت التطبيق أو ضاع الهاتف، تضيع البيانات. لذلك احفظ نسخة احتياطية من آخر الإعدادات كل فترة، في مكان خارج الهاتف.','للانتقال إلى هاتف جديد، افتح التطبيق فيه واختر «استعادة نسخة»، ثم اختر الملف.']]];""",s,flags=re.S); assert n==1
-i=s.index("${dl?`<section class=\"card\"><h2>نسخة من بياناتك</h2>"); j=s.index("<p class=\"mut\" id=\"ver\"",i)
-s=s[:i]+"""<section class="card"><h2>النسخ الاحتياطي</h2><p class="mut">بياناتك في هذا الهاتف فقط. ${STORE.last()?'آخر نسخة: '+sd(new Date(STORE.last())):'لم تحفظ نسخة بعد.'}</p><div class="act"><button class="pay" data-a="backup">حفظ نسخة</button><button class="ln" data-a="pickFile">استعادة نسخة</button></div><div class="act"><button class="ln" data-a="csv">تنزيل الحركات لبرنامج Excel</button></div></section>"""+s[j:]
 r("const A={","""const inst=()=>STORE.installed()||STORE.os==='other'?'':`<section class="card"><h2>أضف التطبيق إلى شاشتك الرئيسية</h2><p>${STORE.os==='ios'?'في Safari اضغط زر المشاركة (مربع يخرج منه سهم)، ثم «إضافة إلى الشاشة الرئيسية»، ثم افتح التطبيق من أيقونته.':'في Chrome اضغط النقاط الثلاث، ثم «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».'}</p>${STORE.os==='ios'?'<p class="mut">افعل ذلك قبل إدخال بياناتك، لأن ما تسجله هنا في Safari لا ينتقل إلى الأيقونة.</p>':''}</section>`;
-const remind=()=>tx.length>=15&&Date.now()-STORE.last()>30*864e5?'<section class="card"><h2>احفظ نسخة احتياطية</h2><div class="row"><span>بياناتك في هذا الهاتف فقط<small>احفظ نسخة خارج الهاتف حتى لا تضيع.</small></span><button class="pay" data-a="backup">حفظ</button></div></section>':'';
-const fileIn=document.createElement('input');fileIn.type='file';fileIn.id='restoreFile';fileIn.hidden=true;fileIn.accept='.json,application/json';document.body.append(fileIn);
-let pend=null;
-fileIn.addEventListener('change',async()=>{const f=fileIn.files[0];fileIn.value='';if(!f)return;try{pend=STORE.clean(JSON.parse(await f.text()));open('restore')}catch{toast('هذا الملف ليس نسخة احتياطية من التطبيق')}});
-const A={
- async backup(){try{await STORE.save({filename:'masareef-backup-'+iso(new Date())+'.json',data:STORE.file()});STORE.mark();render();toast('جُهزت النسخة. احتفظ بها خارج الهاتف')}catch{toast('لم تُحفظ النسخة')}},
- pickFile(){fileIn.click()},
- doRestore(){try{STORE.replace(pend.docs);made.clear();Object.keys(pend.docs).forEach(k=>made.add(k));pend=null;S.view='home';S.off=0;close();render();bar();toast('استُعيدت النسخة')}catch(e){fail(e)}},""")
-r(" help:()=>["," restore:()=>['استعادة نسخة',`<p>في الملف ${ar(pend.count)} حركة. ستحل محل كل البيانات الموجودة الآن في هذا الهاتف${tx.length?`، وعددها ${ar(tx.length)} حركة`:''}، ولا يمكن التراجع.</p><div class=\"act\"><button type=\"button\" class=\"del\" data-a=\"doRestore\">استبدال البيانات</button><button type=\"button\" class=\"ln\" data-a=\"close\">إلغاء</button></div>`],\n help:()=>[")
+const remind=()=>tx.length>=15&&Date.now()-lastBk()>30*864e5?'<section class="card"><h2>احفظ نسخة احتياطية</h2><div class="row"><span>بياناتك في هذا الهاتف فقط<small>احفظ نسخة خارج الهاتف حتى لا تضيع.</small></span><button class="pay" data-a="backup">حفظ</button></div></section>':'';
+const A={""")
 r(" if(isNew())h+="," h+=inst()+remind();\n if(isNew())h+=")
 r("إلى حسابك في Claude لعرض بياناتك وحفظها","ثم أعد المحاولة")
 assert 'claude.ai' not in s and 'googleapis' not in s
